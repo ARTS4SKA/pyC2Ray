@@ -140,7 +140,7 @@ def test_evolve3D_no_gpu_root_rank(mock_c2ray: Mock, mock_asora: Mock) -> None:
     call_evolve3D(use_gpu=False, rank=0)
 
     mock_asora.source_data_to_device.assert_not_called()
-    mock_asora.density_to_device.assert_not_called()
+    mock_asora.density_fraction_to_device.assert_not_called()
     mock_asora.do_all_sources.assert_not_called()
     mock_asora.chemistry_global_pass.assert_not_called()
     mock_asora.device_trim.assert_not_called()
@@ -153,7 +153,7 @@ def test_evolve3D_yes_gpu_root_rank(mock_c2ray: Mock, mock_asora: Mock) -> None:
     call_evolve3D(use_gpu=True, rank=0)
 
     mock_asora.source_data_to_device.assert_called()
-    mock_asora.density_to_device.assert_called()
+    mock_asora.density_fraction_to_device.assert_called()
     mock_asora.do_all_sources.assert_called()
     mock_asora.chemistry_global_pass.assert_called()
     mock_asora.device_trim.assert_called()
@@ -188,7 +188,7 @@ def test_evolve3D_yes_gpu_domain_decomposition_root_rank(
     # The domain decomposition path must drive the GPU through ASORA and use
     # the per-group grid buffer setup, never the CPU C2Ray raytracer.
     mock_asora.source_data_to_device.assert_called()
-    mock_asora.density_to_device.assert_called()
+    mock_asora.density_fraction_to_device.assert_called()
     mock_asora.do_all_sources.assert_called()
     mock_asora.chemistry_global_pass.assert_called()
     mock_asora.device_trim.assert_called()
@@ -202,8 +202,8 @@ def test_evolve3D_yes_gpu_domain_decomposition_non_root_rank(mock_asora: Mock) -
     # reused across groups and iterations. Raytracing sends each 3D local grid,
     # chemistry the flat slab of this rank.
     sent_xh_av: list[np.ndarray] = []
-    with patch("pyc2ray.evolve.average_fraction_to_device") as mock_xh_av:
-        mock_xh_av.side_effect = lambda xh_av: sent_xh_av.append(np.array(xh_av))
+    with patch("pyc2ray.evolve.density_fraction_to_device") as mock_xh_av:
+        mock_xh_av.side_effect = lambda ndens, xh_av: sent_xh_av.append(np.array(xh_av))
 
         with patch("pyc2ray.evolve.comm") as mock_mpi:
             mock_mpi.Allreduce.return_value = None
@@ -347,15 +347,13 @@ def test_evolve3D_yes_gpu_domain_decomposition_uneven_slabs(mock_asora: Mock) ->
             }
         )
 
-    def fake_density_to_device(density):
-        sent_densities.append(np.array(density))
-
-    def fake_average_fraction_to_device(xh_av):
+    def fake_density_fraction_to_device(ndens, xh_av):
+        sent_densities.append(np.array(ndens))
         sent_xh_av.append(np.array(xh_av))
 
     # Records the rates chemistry receives and writes results that depend on rank 4's cells:
     # final fraction = 3 * xh, and average fraction = 2 * xh, which stays on the device
-    # until average_fraction_to_host brings it back.
+    # until density_fraction_to_host brings it back.
     chemistry_received_phi_ion = []
 
     def fake_chemistry(dt, xh_int, phi_ion, *constants):
@@ -363,7 +361,7 @@ def test_evolve3D_yes_gpu_domain_decomposition_uneven_slabs(mock_asora: Mock) ->
         xh_int[:] = 3 * my_xh
         return 1
 
-    def fake_average_fraction_to_host(xh_av):
+    def fake_density_fraction_to_host(ndens, xh_av):
         xh_av[:] = 2 * my_xh
 
     # Fake gather: plays the other five ranks: copies their planes of the result into the buffer, at
@@ -392,11 +390,10 @@ def test_evolve3D_yes_gpu_domain_decomposition_uneven_slabs(mock_asora: Mock) ->
 
     with (
         patch("pyc2ray.evolve.timestep_data_to_device", fake_timestep_data_to_device),
-        patch("pyc2ray.evolve.density_to_device", fake_density_to_device),
         patch(
-            "pyc2ray.evolve.average_fraction_to_device", fake_average_fraction_to_device
+            "pyc2ray.evolve.density_fraction_to_device", fake_density_fraction_to_device
         ),
-        patch("pyc2ray.evolve.average_fraction_to_host", fake_average_fraction_to_host),
+        patch("pyc2ray.evolve.density_fraction_to_host", fake_density_fraction_to_host),
         patch("pyc2ray.evolve.comm") as mock_mpi,
     ):
         mock_mpi.Allreduce.side_effect = fake_allreduce
