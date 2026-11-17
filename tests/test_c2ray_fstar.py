@@ -725,7 +725,7 @@ def expected_ndens(sim: C2Ray_fstar, overd: FloatArray) -> FloatArray:
         sim.cosmology.critical_density0.cgs.value
         * sim.cosmology.Ob0
         * (1.0 + overd)
-        / (sim.parameters.cosmology.mean_molecular * c.m_p)
+        / (sim.cosmology.mean_molecular * c.m_p)
         * (1 + REDSHIFT) ** 3
     )
     return np.maximum(ndens, 5e-6)

@@ -204,10 +204,10 @@ class C2Ray_244Test(C2Ray):
         #     c.msun2g
         #     * self.fgamma_hm
         #     * self.cosmology.Ob0
-        #     / (self.mean_molecular * c.m_p.cgs.value * self.ts * self.cosmology.Om0)
+        #     / (self.cosmology.mean_molecular * c.m_p.cgs.value * self.ts * self.cosmology.Om0)
         # )
         # TODO: for some reason the difference with the orginal Fortran run is of
-        # the molecular weight: logger.info(str(self.mean_molecular))
+        # the molecular weight: logger.info(str(self.cosmology.mean_molecular))
         mass2phot = (
             c.msun2g
             * self.fgamma_hm
@@ -276,7 +276,7 @@ class C2Ray_244Test(C2Ray):
             file = self.inputs_dir / f"coarser_densities/{high_z:.3f}n_all.dat"
             self.ndens = (
                 t2c.DensityFile(filename=file).cgs_density
-                / (self.mean_molecular * c.m_p)
+                / (self.cosmology.mean_molecular * c.m_p)
                 * (1 + redshift) ** 3
             )
             logger.info(
@@ -346,7 +346,7 @@ class C2Ray_244Test(C2Ray):
                     filename=self.inputs_dir
                     / f"coarser_densities/{self.prev_zdens:.3f}n_all.dat"
                 ).cgs_density
-                / (self.mean_molecular * c.m_p)
+                / (self.cosmology.mean_molecular * c.m_p)
                 * (1 + self.zred) ** 3
             )
             # self.ndens = self.read_density(z=self.zred)
