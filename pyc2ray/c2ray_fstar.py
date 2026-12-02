@@ -289,7 +289,7 @@ class C2Ray_fstar(C2Ray):
             self.cosmology.critical_density0.cgs.value
             * self.cosmology.Ob0
             * (1.0 + overd)
-            / (self.mean_molecular * c.m_p)
+            / (self.cosmology.mean_molecular * c.m_p)
             * (1 + z) ** 3
         )
 

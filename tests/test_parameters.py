@@ -424,7 +424,6 @@ class TestCosmologyParameters:
         assert obj.abu_h == pytest.approx(0.926)
         assert obj.abu_he == pytest.approx(0.074)
         assert obj.abu_c == pytest.approx(7.1e-7)
-        assert obj.mean_molecular == pytest.approx(0.926 + 4.0 * 0.074)
 
 
 class TestPhotoParameters:

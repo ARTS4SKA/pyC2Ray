@@ -430,18 +430,17 @@ class CosmologyParameters(YmlParameters):
 
     cosmological: bool = _field("Global flag to use cosmology", False)
 
-    # Planck 2018 cosmology parameters
+    # Planck 2018 cosmology parameters, but default FlatLambdaCDM neutrino values
     h: float = _field("Reduced Hubble constant", 0.6766)
     Omega0: float = _field("Omega matter t=0", 0.30966)
     Omega_B: float = _field("Omega baryon t=0", 0.04897)
     cmbtemp: float = _field("Temperature of CMB in Kelvin", 2.726)
+    Neff: float = _field("Number of effective neutrino species", 3.04)
+    m_nu: float = _field("Mass of each neutrino species in eV", 0.0)
     abu_h: float = _field("Hydrogen abundance", 0.926)
     abu_he: float = _field("Helium abundance", 0.074)
+    abu_he_mass: float = _field("Helium mass abundance", 0.2486)
     abu_c: float = _field("Carbon abundance", 7.1e-7)
-
-    def __post_init__(self, _build: object) -> None:
-        super().__post_init__(_build)
-        self.mean_molecular = self.abu_h + 4.0 * self.abu_he
 
 
 class SourceTypeParameters(_ModelRegistry["SourceTypeParameters"]):
