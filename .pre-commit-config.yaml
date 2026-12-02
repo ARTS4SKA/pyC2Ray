@@ -24,5 +24,6 @@ repos:
       - id: meson-format
         name: meson format
         language: python
+        additional_dependencies: [meson==1.11.2]
         entry: meson format -i
         files: (^|/)meson(\.build|\.options|_options\.txt)$
